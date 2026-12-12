@@ -1,6 +1,6 @@
 // /client/App.js
 import React, {Component} from "react";
-import { BrowserRouter as Router, Route, Link } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
 import { Button, Modal, ModalHeader, ModalBody } from 'reactstrap';
 
 //import './css/bootstrap.min.css';
@@ -83,7 +83,6 @@ class App extends Component{
 	}
 
 	render(){
-		const closeBtn=<button className="close" onClick={this.toggleModalImg}>&times;</button>;
 
 		const {
 			kfcCouponsShow,
@@ -118,7 +117,8 @@ class App extends Component{
 						<NavLink to="/napoli">拿坡里</NavLink>
 					</ul>
 
-					<Route exact path="/" render={()=>(
+					<Routes>
+					<Route path="/" element={(
 						<div style={{display:"flex", flexDirection:"column", alignItems:"center", position:"absolute", top:50}}>
 							<div style={{display:"flex", flexWrap:"wrap", alignItems:"center", marginLeft:10, marginRight:10}}>
 								<span>過濾：</span>
@@ -186,7 +186,7 @@ class App extends Component{
 							</div>
 						</div>
 					)}/>
-					<Route path="/pizzahut" render={()=>(
+					<Route path="/pizzahut" element={(
 						<div style={{display:"flex", flexDirection:"column", alignItems:"center", position:"absolute", top:50}}>
 							<div style={{display:"flex", flexWrap:"wrap", alignItems:"center", marginLeft:10, marginRight:10}}>
 								<span>過濾：</span>
@@ -237,7 +237,7 @@ class App extends Component{
 							</div>
 						</div>
 					)}/>
-					<Route path="/dominos" render={()=>(
+					<Route path="/dominos" element={(
 						<div style={{display:"flex", flexDirection:"column", alignItems:"center", position:"absolute", top:50}}>
 							<div style={{display:"flex", flexWrap:"wrap", alignItems:"center", marginLeft:10, marginRight:10}}>
 								<span style={{marginRight:10}}>數量：{dominosCouponsShow.length}</span>
@@ -261,7 +261,7 @@ class App extends Component{
 							</div>
 						</div>
 					)}/>
-					<Route path="/napoli" render={()=>(
+					<Route path="/napoli" element={(
 						<div style={{display:"flex", flexDirection:"column", alignItems:"center", position:"absolute", top:50}}>
 							<div style={{display:"flex", flexWrap:"wrap", alignItems:"center", marginLeft:10, marginRight:10}}>
 								<span style={{marginRight:10}}>數量：{napoliCouponsShow.length}</span>
@@ -278,9 +278,10 @@ class App extends Component{
 							</div>
 						</div>
 					)}/>
+					</Routes>
 
 					<Modal isOpen={this.state.modalImg} toggle={this.toggleModalImg} className={"modal-lg"}>
-						<ModalHeader toggle={this.toggleModalImg} close={closeBtn} style={{fontFamily:"Helvetica-W01-Light,微軟正黑體,sans-serif"}}>優惠券圖片</ModalHeader>
+						<ModalHeader toggle={this.toggleModalImg} style={{fontFamily:"Helvetica-W01-Light,微軟正黑體,sans-serif"}}>優惠券圖片</ModalHeader>
 						<ModalBody>
 							<img src={imgUrl} style={{width:"100%"}} alt={imgAlt}/>
 						</ModalBody>
