@@ -1,13 +1,46 @@
-// /client/App.js
-import React, {Component} from "react";
+// /client/App.tsx
+import {Component} from "react";
+import type {CSSProperties, ReactNode} from "react";
 import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
 import { Button, Modal, ModalHeader, ModalBody } from 'reactstrap';
 
 //import './css/bootstrap.min.css';
 import './css/fastfoodCoupons.css';
 
-class App extends Component{
-	state={
+
+interface Coupon{
+	code:string;
+	price:string;
+	description:string;
+	expireDate:string;
+	url?:string;
+}
+
+type ImgMap=Record<string, string>;
+
+interface AppState{
+	kfcCouponsShow:Coupon[];
+	pizzahutCouponsShow:Coupon[];
+	dominosCouponsShow:Coupon[];
+	napoliCouponsShow:Coupon[];
+	kfcFilterExpiredActive:boolean;
+	kfcFilterCacheActive:boolean;
+	kfcIncludeActive:boolean[];
+	kfcExcludeActive:boolean[];
+	kfcCodeInput:string;
+	pizzahutFilterExpiredActive:boolean;
+	pizzahutIncludeActive:boolean[];
+	pizzahutExcludeActive:boolean[];
+	pizzahutCodeInput:string;
+	imgKfc:ImgMap;
+	imgPizzahut:ImgMap;
+	modalImg:boolean;
+	imgUrl:string;
+	imgAlt:string;
+}
+
+class App extends Component<Record<string, never>, AppState>{
+	state:AppState={
 		kfcCouponsShow:[],
 		pizzahutCouponsShow:[],
 		dominosCouponsShow:[],
@@ -34,18 +67,18 @@ class App extends Component{
 	kfcFilterNames=["炸雞", "蛋塔", "瓜球", "堡", "雞塊", "雞米花", "薯", "飲", "炸雞*", "烤雞堡", "咔啦", "脆雞堡", "霸王", "濃湯"];
 	pizzahutNames=["雞腿/翅", "鱈魚", "QQ球", "濃湯", "薯星星", "飲料"];
 	pizzahutFilterNames=["腿", "鱈魚", "QQ球", "濃湯", "薯星星", "飲"];
-	kfcCoupons=[];
-	pizzahutCoupons=[];
-	dominosCoupons=[];
-	napoliCoupons=[];
-	kfcIncludeFilters=[];
-	kfcExcludeFilters=[];
-	pizzahutIncludeFilters=[];
-	pizzahutExcludeFilters=[];
+	kfcCoupons:Coupon[]=[];
+	pizzahutCoupons:Coupon[]=[];
+	dominosCoupons:Coupon[]=[];
+	napoliCoupons:Coupon[]=[];
+	kfcIncludeFilters:string[]=[];
+	kfcExcludeFilters:string[]=[];
+	pizzahutIncludeFilters:string[]=[];
+	pizzahutExcludeFilters:string[]=[];
 
 	componentDidMount(){
 		fetch("/getKfcCoupons")
-		.then(res=>res.json())
+		.then(res=>res.json() as Promise<Coupon[]>)
 		.then(kfcCoupons=>{
 			this.kfcCoupons=kfcCoupons;
 			this.setState({kfcCouponsShow:kfcCoupons});
@@ -53,7 +86,7 @@ class App extends Component{
 		.catch(error=>console.log("App.componentDidMount.getKfcCoupons", error));
 
 		fetch("/getPizzahutCoupons")
-		.then(res=>res.json())
+		.then(res=>res.json() as Promise<Coupon[]>)
 		.then(pizzahutCoupons=>{
 			this.pizzahutCoupons=pizzahutCoupons;
 			this.setState({pizzahutCouponsShow:pizzahutCoupons});
@@ -61,7 +94,7 @@ class App extends Component{
 		.catch(error=>console.log("App.componentDidMount.getPizzahutCoupons", error));
 
 		fetch("/getDominosCoupons")
-		.then(res=>res.json())
+		.then(res=>res.json() as Promise<Coupon[]>)
 		.then(dominosCoupons=>{
 			this.dominosCoupons=dominosCoupons;
 			this.setState({dominosCouponsShow:dominosCoupons});
@@ -69,7 +102,7 @@ class App extends Component{
 		.catch(error=>console.log("App.componentDidMount.getDominosCoupons", error));
 
 		fetch("/getNapoliCoupons")
-		.then(res=>res.json())
+		.then(res=>res.json() as Promise<Coupon[]>)
 		.then(napoliCoupons=>{
 			this.napoliCoupons=napoliCoupons;
 			this.setState({napoliCouponsShow:napoliCoupons});
@@ -77,7 +110,7 @@ class App extends Component{
 		.catch(error=>console.log("App.componentDidMount.getNapoliCoupons", error));
 
 		fetch("/getImg")
-		.then(res=>res.json())
+		.then(res=>res.json() as Promise<{imgKfc:ImgMap; imgPizzahut:ImgMap}>)
 		.then(img=>this.setState({imgKfc:img.imgKfc, imgPizzahut:img.imgPizzahut}))
 		.catch(error=>console.log("App.componentDidMount.getImg", error));
 	}
@@ -122,8 +155,8 @@ class App extends Component{
 						<div style={{display:"flex", flexDirection:"column", alignItems:"center", position:"absolute", top:50}}>
 							<div style={{display:"flex", flexWrap:"wrap", alignItems:"center", marginLeft:10, marginRight:10}}>
 								<span>過濾：</span>
-								<Button outline color="primary" style={{margin:".1rem .1rem"}} onClick={()=>this.kfcFilterExpired(0)} active={kfcFilterExpiredActive}>未過期</Button>
-								<Button outline color="primary" style={{margin:".1rem .1rem"}} onClick={()=>this.kfcFilterCache(1)} active={kfcFilterCacheActive}>預定快取</Button>
+								<Button outline color="primary" style={{margin:".1rem .1rem"}} onClick={()=>this.kfcFilterExpired()} active={kfcFilterExpiredActive}>未過期</Button>
+								<Button outline color="primary" style={{margin:".1rem .1rem"}} onClick={()=>this.kfcFilterCache()} active={kfcFilterCacheActive}>預定快取</Button>
 							</div>
 							<div style={{display:"flex", flexWrap:"wrap", alignItems:"center", marginLeft:10, marginRight:10}}>
 								<span>　我一定要：</span>
@@ -176,7 +209,7 @@ class App extends Component{
 							</div>
 							<div style={{display:"flex", flexWrap:"wrap", justifyContent:"center"}}>
 								{kfcCouponsShow.map((e, i)=>(
-									<div style={{width:330, margin:5, padding:5, border:imgKfc[e.code]!==undefined?"1px solid #17a2b8":"1px solid #6c757d", color:imgKfc[e.code]!==undefined?"#17a2b8":"inherit", borderRadius:".25rem"}} key={i} onClick={()=>imgKfc[e.code]!==undefined&&this.toggleModalImg(imgKfc[e.code], e.code)}>
+									<div style={{width:330, margin:5, padding:5, border:imgKfc[e.code]!==undefined?"1px solid #17a2b8":"1px solid #6c757d", color:imgKfc[e.code]!==undefined?"#17a2b8":"inherit", borderRadius:".25rem"}} key={i} onClick={()=>imgKfc[e.code]!==undefined&&this.toggleModalImg(imgKfc[e.code]!, e.code)}>
 										<div style={{display:"flex", justifyContent:"space-between"}}>
 											<div style={{display:"flex"}}><div style={{marginRight:10}}>{e.code}</div><div>{e.price}</div></div><div>{e.expireDate}</div>
 										</div>
@@ -190,7 +223,7 @@ class App extends Component{
 						<div style={{display:"flex", flexDirection:"column", alignItems:"center", position:"absolute", top:50}}>
 							<div style={{display:"flex", flexWrap:"wrap", alignItems:"center", marginLeft:10, marginRight:10}}>
 								<span>過濾：</span>
-								<Button outline color="primary" style={{margin:".1rem .1rem"}} onClick={()=>this.pizzahutFilterExpired(0)} active={pizzahutFilterExpiredActive}>未過期</Button>
+								<Button outline color="primary" style={{margin:".1rem .1rem"}} onClick={()=>this.pizzahutFilterExpired()} active={pizzahutFilterExpiredActive}>未過期</Button>
 							</div>
 							<div style={{display:"flex", flexWrap:"wrap", alignItems:"center", marginLeft:10, marginRight:10}}>
 								<span>　我一定要：</span>
@@ -227,7 +260,7 @@ class App extends Component{
 							</div>
 							<div style={{display:"flex", flexWrap:"wrap", justifyContent:"center"}}>
 								{pizzahutCouponsShow.map((e, i)=>(
-									<div style={{width:330, margin:5, padding:5, border:imgPizzahut[e.code]!==undefined?"1px solid #17a2b8":"1px solid #6c757d", color:imgPizzahut[e.code]!==undefined?"#17a2b8":"inherit", borderRadius:".25rem"}} key={i} onClick={()=>imgPizzahut[e.code]!==undefined&&this.toggleModalImg(imgPizzahut[e.code], e.code)}>
+									<div style={{width:330, margin:5, padding:5, border:imgPizzahut[e.code]!==undefined?"1px solid #17a2b8":"1px solid #6c757d", color:imgPizzahut[e.code]!==undefined?"#17a2b8":"inherit", borderRadius:".25rem"}} key={i} onClick={()=>imgPizzahut[e.code]!==undefined&&this.toggleModalImg(imgPizzahut[e.code]!, e.code)}>
 										<div style={{display:"flex", justifyContent:"space-between"}}>
 											<div style={{display:"flex"}}><div style={{marginRight:10}}>{e.code}</div><div>{e.price}</div></div><div>{e.expireDate}</div>
 										</div>
@@ -280,8 +313,8 @@ class App extends Component{
 					)}/>
 					</Routes>
 
-					<Modal isOpen={this.state.modalImg} toggle={this.toggleModalImg} className={"modal-lg"}>
-						<ModalHeader toggle={this.toggleModalImg} style={{fontFamily:"Helvetica-W01-Light,微軟正黑體,sans-serif"}}>優惠券圖片</ModalHeader>
+					<Modal isOpen={this.state.modalImg} toggle={()=>this.toggleModalImg()} className={"modal-lg"}>
+						<ModalHeader toggle={()=>this.toggleModalImg()} style={{fontFamily:"Helvetica-W01-Light,微軟正黑體,sans-serif"}}>優惠券圖片</ModalHeader>
 						<ModalBody>
 							<img src={imgUrl} style={{width:"100%"}} alt={imgAlt}/>
 						</ModalBody>
@@ -291,7 +324,7 @@ class App extends Component{
 		);
 	}
 
-	toggleModalImg=(url, code)=>this.setState({imgUrl:url, imgAlt:code, modalImg:!this.state.modalImg});
+	toggleModalImg=(url?:string, code?:string)=>this.setState({imgUrl:url!, imgAlt:code!, modalImg:!this.state.modalImg});
 
 	kfcFilterExpired=()=>{//過濾表定過期的coupon
 		const {kfcFilterExpiredActive}=this.state;
@@ -307,7 +340,7 @@ class App extends Component{
 		});
 	};
 
-	kfcInclude=index=>{//按kfc一定要按紐
+	kfcInclude=(index:number)=>{//按kfc一定要按紐
 		const {kfcIncludeActive}=this.state;
 		if(kfcIncludeActive[index]===true){//有active，所以點了
 			if(this.kfcIncludeFilters.includes(this.kfcFilterNames[index])){//如果filter有，就要刪除
@@ -327,7 +360,7 @@ class App extends Component{
 		this.kfcFiltering();
 	};
 
-	kfcExclude=index=>{//按kfc一定不要按紐
+	kfcExclude=(index:number)=>{//按kfc一定不要按紐
 		const {kfcExcludeActive}=this.state;
 		if(kfcExcludeActive[index]===true){//有active，所以點了
 			if(this.kfcExcludeFilters.includes(this.kfcFilterNames[index])){//如果filter有，就要刪除
@@ -349,7 +382,7 @@ class App extends Component{
 
 	kfcFiltering=()=>{
 		const {kfcFilterExpiredActive, kfcFilterCacheActive, kfcCodeInput}=this.state;
-		let kfcCouponsShow=[];
+		let kfcCouponsShow:Coupon[]=[];
 		this.kfcCoupons.forEach(kfcCoupon=>{//要全包含include&&全排除exclude
 			if(!kfcCoupon.code.includes(kfcCodeInput)){
 				return;
@@ -425,7 +458,7 @@ class App extends Component{
 		});
 	};
 
-	pizzahutInclude=index=>{//按pizzahut一定要按紐
+	pizzahutInclude=(index:number)=>{//按pizzahut一定要按紐
 		const {pizzahutIncludeActive}=this.state;
 		if(pizzahutIncludeActive[index]===true){//有active，所以點了
 			if(this.pizzahutIncludeFilters.includes(this.pizzahutFilterNames[index])){//如果filter有，就要刪除
@@ -445,7 +478,7 @@ class App extends Component{
 		this.pizzahutFiltering();
 	};
 
-	pizzahutExclude=index=>{//按pizzahut一定不要按紐
+	pizzahutExclude=(index:number)=>{//按pizzahut一定不要按紐
 		const {pizzahutExcludeActive}=this.state;
 		if(pizzahutExcludeActive[index]===true){//有active，所以點了
 			if(this.pizzahutExcludeFilters.includes(this.pizzahutFilterNames[index])){//如果filter有，就要刪除
@@ -467,7 +500,7 @@ class App extends Component{
 
 	pizzahutFiltering=()=>{
 		const {pizzahutFilterExpiredActive, pizzahutCodeInput}=this.state;
-		let pizzahutCouponsShow=[];
+		let pizzahutCouponsShow:Coupon[]=[];
 		this.pizzahutCoupons.forEach(pizzahutCoupon=>{//要全包含include&&全排除exclude
 			if(!pizzahutCoupon.code.includes(pizzahutCodeInput)){
 				return;
@@ -542,7 +575,7 @@ class App extends Component{
 
 export default App;
 
-function NavLink(props){
+function NavLink(props:{to:string; children:ReactNode}){
 	return (
 		<li style={styles.navItem}>
 			<Link {...props} style={{color:"#6c757d"}}/>
@@ -550,7 +583,7 @@ function NavLink(props){
 	);
 }
 
-const styles={};
+const styles:{nav:CSSProperties; navItem:CSSProperties}={} as {nav:CSSProperties; navItem:CSSProperties};
 
 styles.nav={
 	padding:0,
