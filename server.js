@@ -1,19 +1,25 @@
 const express=require("express");
-const bodyParser=require("body-parser");
 const app=express();
 
-const rp=require('request-promise');
-const $=require('cheerio');
+const cheerio=require('cheerio');
+// Use the built-in fetch (Node >= 18) instead of deprecated HTTP clients.
+const rp=async (url)=>{
+	const res=await fetch(url, {signal:AbortSignal.timeout(10000), headers:{"User-Agent":"Mozilla/5.0 (compatible; fastfoodCoupons/0.0.1)", ...(url.includes("ptt.cc")?{Cookie:"over18=1"}:{})}});
+	if(!res.ok){
+		throw new Error(`GET ${url} failed: ${res.status}`);
+	}
+	return res.text();
+};
 const url='https://www.ptt.cc/bbs/fastfood/M.1526277935.A.DA0.html';
 
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({extended:false}));
+app.use(express.json());
+app.use(express.urlencoded({extended:false}));
 
 app.get("/getKfcCoupons", async (req, res)=>{
 	let coupons=await rp("https://kfc.2dim.space")
 	.then(body=>{
 		let coupons=[];
-		$(".box", body).each((i, e)=>{
+		cheerio.load(body)(".box").each((i, e)=>{
 			let code, price, description, expireDate;
 			e.children.forEach(e=>{
 				if(e.name==="a"){
@@ -41,14 +47,14 @@ app.get("/getKfcCoupons", async (req, res)=>{
 	})
 	.catch(error=>console.log("server.getKfcCoupons.rp", error));
 
-	return res.json(coupons);
+	return res.json(coupons||[]);
 });
 
 app.get("/getPizzahutCoupons", async (req, res)=>{
 	let coupons=await rp("https://pizzahut.2dim.space/")
 	.then(body=>{
 		let coupons=[];
-		$("#parent", body)[0].children.forEach(e=>{
+		cheerio.load(body)("#parent")[0].children.forEach(e=>{
 			if(e.attribs&&e.attribs.class&&e.attribs.class.includes("box")){
 				let code, price, description, expireDate;
 				e.children.forEach(e=>{
@@ -82,7 +88,7 @@ app.get("/getPizzahutCoupons", async (req, res)=>{
 	let temp=await rp(url)
 	.then(body=>{
 		let coupons=[];
-		$("#main-content", body)[0].children.some(e=>{
+		cheerio.load(body)("#main-content")[0].children.some(e=>{
 			if(e.attribs&&e.attribs.class==="f1 b7 hl"){
 				i++;
 			}
@@ -129,10 +135,10 @@ app.get("/getPizzahutCoupons", async (req, res)=>{
 	})
 	.catch(error=>console.log("server.getPizzahutCoupons.rp2", error));
 
-	coupons=coupons.concat(temp);
+	coupons=(coupons||[]).concat(temp||[]);
 
 	//let result=[{"code":"18205", "price":99, "description":"指定口味個人比薩/黃金起司餃1份+薯星星*10+330ml飲", "expireDate":"?"}];
-	return res.json(coupons);
+	return res.json(coupons||[]);
 });
 
 app.get("/getDominosCoupons", async (req, res)=>{
@@ -140,7 +146,7 @@ app.get("/getDominosCoupons", async (req, res)=>{
 	let coupons=await rp(url)
 	.then(body=>{
 		let coupons=[];
-		$("#main-content", body)[0].children.some(e=>{
+		cheerio.load(body)("#main-content")[0].children.some(e=>{
 			if(e.attribs&&e.attribs.class==="f1 b7 hl"){
 				i++;
 			}
@@ -177,7 +183,7 @@ app.get("/getDominosCoupons", async (req, res)=>{
 	.catch(error=>console.log("server.getDominosCoupons.rp", error));
 
 	//let result=[{"code":"18205", "price":99, "description":"指定口味個人比薩/黃金起司餃1份+薯星星*10+330ml飲", "expireDate":"?"}];
-	return res.json(coupons);
+	return res.json(coupons||[]);
 });
 
 app.get("/getNapoliCoupons", async (req, res)=>{
@@ -185,7 +191,7 @@ app.get("/getNapoliCoupons", async (req, res)=>{
 	let coupons=await rp(url)
 	.then(body=>{
 		let coupons=[];
-		$("#main-content", body)[0].children.some(e=>{
+		cheerio.load(body)("#main-content")[0].children.some(e=>{
 			if(e.attribs&&e.attribs.class==="f1 b7 hl"){
 				i++;
 			}
@@ -213,7 +219,7 @@ app.get("/getNapoliCoupons", async (req, res)=>{
 	.catch(error=>console.log("server.getNapoliCoupons.rp", error));
 
 	//let result=[{"code":"18205", "price":99, "description":"指定口味個人比薩/黃金起司餃1份+薯星星*10+330ml飲", "expireDate":"?"}];
-	return res.json(coupons);
+	return res.json(coupons||[]);
 });
 
 app.get("/getImg", async (req, res)=>{
@@ -221,7 +227,7 @@ app.get("/getImg", async (req, res)=>{
 	.then(body=>{
 		let flagPizzahut=false;
 		let imgPizzahut={};
-		$("#main-content", body)[0].children.forEach(e=>{
+		cheerio.load(body)("#main-content")[0].children.forEach(e=>{
 			if(e.children&&e.children[0].data&&e.children[0].data.includes("imgur")){//pivot=圖片網址
 				if(e.prev.prev.name==="span"&&e.prev.prev.children[0].data.trim()==="必勝客 優惠代碼"){
 					flagPizzahut=true;//開始抓必勝客圖片
@@ -245,10 +251,11 @@ app.get("/getImg", async (req, res)=>{
 	})
 	.catch(error=>console.log("server.getImg.rp1", error));
 
+	img=img||{};
 	img.imgKfc=await rp("https://kfc.2dim.space/img.html")
 	.then(body=>{
 		let imgKfc={};
-		$("#images", body)[0].children.forEach(e=>{
+		cheerio.load(body)("#images")[0].children.forEach(e=>{
 			if(e.name==="img"){
 				let url=e.attribs.lnk.trim();//刪除前後空白換行
 				if(!url.includes("i.imgur")){
@@ -271,7 +278,7 @@ app.get("/getImg", async (req, res)=>{
 	var temp=await rp("https://pizzahut.2dim.space/img.html")
 	.then(body=>{
 		let imgPizzahut={};
-		$("#images", body)[0].children.forEach(e=>{
+		cheerio.load(body)("#images")[0].children.forEach(e=>{
 			if(e.name==="img"){
 				let url=e.attribs.lnk.trim();//刪除前後空白換行
 				if(!url.includes("i.imgur")){
@@ -286,7 +293,7 @@ app.get("/getImg", async (req, res)=>{
 		return imgPizzahut;
 	})
 	.catch(error=>console.log("server.getImg.rp2", error));
-	img.imgPizzahut=Object.assign({}, img.imgPizzahut, temp);
+	img.imgPizzahut=Object.assign({}, img.imgPizzahut, temp||{});
 
 	return res.json(img);
 });
