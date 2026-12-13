@@ -27,7 +27,7 @@
     "tsx": "^4.23.15"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19.0"
   },
   "packageManager": "pnpm@12.29.0",
   "pnpm": {
